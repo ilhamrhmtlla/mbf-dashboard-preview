@@ -38,7 +38,10 @@ function feedback(message){
 }
 let demoAccount;
 async function api(path,data){
-  if(path==='state'&&demoAccount)return structuredClone(demoData[demoAccount]);
+  if(path==='state'){
+    if(!demoAccount)throw Object.assign(Error('Pilih peran demo.'),{status:401});
+    return structuredClone(demoData[demoAccount]);
+  }
   if(path==='logout'){
     demoAccount=undefined;
     return {};
@@ -400,6 +403,6 @@ $('#logout').onclick=async()=>{
 window.addEventListener('hashchange',()=>{void render();if(location.hash!=='#attention')content.focus();});
 refresh().then(render).catch(e=>{
   if(e.status===401)return login();
-  content.innerHTML='<h1>Dashboard gagal dimuat</h1><p role="alert">Periksa koneksi, lalu muat ulang halaman.</p><a class="button" href="/">Muat ulang</a>';
+  content.innerHTML='<h1>Dashboard gagal dimuat</h1><p role="alert">Periksa koneksi, lalu muat ulang halaman.</p><a class="button" href="./">Muat ulang</a>';
 });
 
