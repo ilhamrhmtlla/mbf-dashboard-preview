@@ -87,6 +87,40 @@ aside{background:#f7fcfa;border-color:#cce6df}
 @media(max-width:1120px){.dashboard-insights{grid-template-columns:minmax(0,1fr)}.dashboard-insights>.section:first-child .columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}}
 @media(max-width:850px){#layout.signed{width:100%;margin:0;grid-template-columns:minmax(0,1fr);border-radius:0}#layout.signed aside{border-radius:0}}
 @media(max-width:550px){.dashboard-insights>.section:first-child .columns{grid-template-columns:minmax(0,1fr)}}
+
+/* MBF management workspace */
+body{background:#e3ece8}
+#layout.signed{display:flex;flex-direction:column;background:#f7faf8;max-width:100rem}
+#layout.signed #sidebar{display:flex;align-items:center;gap:1rem;padding:1rem 1.5rem;border:0;border-bottom:1px solid #dce9e4;background:#fff;border-radius:27px 27px 0 0}
+#layout.signed #sidebar .brand{font:750 1.2rem/1.1 "Segoe UI",sans-serif;white-space:nowrap}
+#layout.signed #sidebar .brand span{display:inline;margin-left:.3rem;font:inherit}
+#layout.signed #sidebar nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;margin:0 auto}
+#layout.signed #sidebar nav a{min-height:42px;padding:.52rem .75rem;border-radius:1.5rem;background:#edf5f1;font-size:.88rem}
+#layout.signed #sidebar nav a[aria-current=page],#layout.signed #sidebar nav a:hover{background:#07365e;color:#fff}
+#layout.signed main{padding-top:1.65rem}
+.overview-title{display:flex;justify-content:space-between;align-items:end;gap:1rem;margin:0 0 1.2rem}
+.overview-title .identity{color:var(--muted);margin:0 0 .3rem}
+.overview-title h1{margin:0}
+.overview-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1.05rem}
+.overview-grid>div{min-width:0}
+.overview-panel{padding:1rem;background:#eaf2ee;border:1px solid #e0ebe6;border-radius:22px;margin-bottom:1rem}
+.overview-panel h2{margin-bottom:.65rem}
+.overview-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+.overview-card{display:grid;align-content:space-between;min-height:7rem;gap:.7rem;padding:.85rem;background:#fff;color:var(--deep);text-decoration:none;border-radius:15px;border:1px solid #dbe9e3}
+.overview-card:hover{outline:2px solid #578878}
+.overview-card:last-child{background:#07365e;color:white;border-color:#07365e}
+.overview-card strong,.summary-pair strong{font-size:1.75rem;line-height:1.1;display:block}
+.summary-pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:#fff;border-radius:15px;padding:.95rem}
+.summary-pair span{color:var(--muted);font-size:.9rem}
+.report-panel #report-week{margin:.65rem 0 0;border:0;box-shadow:none;padding:.65rem}
+.work-table{border-radius:15px;background:#fff}
+.work-table table{min-width:32rem;margin:0}
+.work-table td,.work-table th{padding:.7rem .65rem}
+.work-table th{background:#f5faf7}
+.work-status{display:inline-block;padding:.17rem .48rem;border-radius:1rem;background:#def3e9;color:#19564a;white-space:nowrap}
+.work-status.is-blocked{background:#fff0df;color:#8a4010}
+@media(max-width:1080px){#layout.signed #sidebar{flex-wrap:wrap}#layout.signed #sidebar nav{order:3;width:100%;justify-content:flex-start}#layout.signed #logout{margin-left:auto}.overview-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:550px){.overview-title{align-items:start;flex-direction:column}.overview-cards{grid-template-columns:minmax(0,1fr)}.overview-card{min-height:0;grid-template-columns:1fr auto;align-items:center}}
 </style><script defer src="../data-demo.js"></script>
 </head>
 <body>
@@ -293,48 +327,32 @@ function reportWeek(end, reports=records('report')){
   return '<section class="section panel" id="report-week"><h2>Laporan tujuh hari</h2><p class="muted">Pilih tanggal untuk melihat status dan membuka laporan.</p><div class="report-week">'+columns.join('')+'</div></section>';
 }
 
-function dashboardSummary(work, reports, date){
-  const finished=work.filter(r=>r.data.status==='Selesai').length;
-  const incoming=new Set(reports.filter(r=>r.period===date&&r.sent).map(r=>r.division)).size;
-  const cards=[
-    ['Pekerjaan aktif',work.length-finished,'work'],
-    ['Pekerjaan selesai',finished,'work'],
-    ['Menunggu keputusan',work.filter(pending).length,'decisions'],
-    ['Laporan pada tanggal dipilih',scheduled(date)?incoming+' / '+divisions().length:'Libur','report-week'],
-  ];
-  return '<div class="summary-grid" aria-label="Ringkasan dashboard">'+cards.map(([label,value,destination])=>{
-    const card='<span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong>';
-    return destination==='report-week'?'<a class="summary-card" href="#report-week">'+card+'</a>':link(card,destination,'summary-card');
-  }).join('')+'</div>';
+function workTable(items){
+  if(!items.length)return empty('Belum ada pekerjaan pada filter ini.');
+  return '<div class="table work-table"><table><thead><tr><th scope="col">Pekerjaan</th><th scope="col">Divisi</th><th scope="col">Status</th><th scope="col">Tenggat</th><th scope="col">Progres</th></tr></thead><tbody>'+
+    items.map(r=>'<tr><td>'+link(esc(r.data.title),target('work',r.id),'text-link')+'</td><td>'+esc(r.division)+'</td><td><span class="work-status'+(r.data.status==='Terhambat'?' is-blocked':'')+'">'+esc(r.data.status)+'</span></td><td>'+esc(formatDay(r.data.due))+'</td><td>'+esc(String(r.data.progress??0))+'%</td></tr>').join('')+
+    '</tbody></table></div>';
 }
+
 function home(){
   const report=myReport(), work=filteredWorks(), today=state.today;
-  const incoming=records('report').filter(r=>r.period===today&&r.sent).length;
-  const decisionCount=records('work').filter(pending).length;
-  const blocked=r=>r.data.status==='Terhambat'||(r.data.status!=='Selesai'&&r.data.due<today);
-  const summary=director()?(todayScheduled()?incoming+' dari '+state.divisions.length+' divisi sudah mengirim laporan � ':'')+decisionCount+' keputusan menunggu � '+records('work').filter(blocked).length+' pekerjaan perlu perhatian':(todayScheduled()?reportStatus(report,today)+' � Tenggat 21.00 WITA':'Tidak ada jadwal laporan hari ini');
-  const cta=director()?link('Lihat yang perlu perhatian','attention'):todayScheduled()?link(report?.sent?'Lihat laporan hari ini':report?'Lanjutkan draf':'Isi laporan hari ini','report'):link('Lihat pekerjaan saya','work');
+  const date=director()?filter.date:today, reports=records('report');
+  const sent=new Set(reports.filter(r=>r.period===date&&r.sent).map(r=>r.division)).size;
+  const active=work.filter(r=>r.data.status!=='Selesai').length;
+  const attention=work.filter(r=>pending(r)||r.data.status==='Terhambat'||(r.data.status!=='Selesai'&&r.data.due<today));
   const identity=director()?'Direktur':'Manajer '+state.user.division;
-  let html='<div class="bar"><span>'+formatDay(today)+' � WITA</span>'+(state.demo?'<span class="data-demo">Data demo</span>':'')+'</div><section class="hero">'+portrait()+'<div><h1>Selamat datang, '+esc(state.user.name)+'</h1><p class="identity">'+esc(identity)+'</p><p>'+esc(summary)+'</p><div class="actions">'+cta+'<button type="button" id="hero-avatar" class="profile-link">Ganti avatar</button></div></div></section>';
-  const reportDate=director()?filter.date:today;
-  const reports=records('report');
-  html+=dashboardSummary(director()?work:records('work'),reports,reportDate);
-  if(director()){
-    const attention=work.filter(r=>blocked(r)||pending(r));
-    const missing=records('report').filter(r=>r.period===filter.date&&r.sent).map(r=>r.division);
-    html+='<section id="attention" tabindex="-1"><h2>Perlu perhatian</h2>'+filters(true)+workRows(attention,'Tidak ada pekerjaan yang perlu perhatian pada filter ini.')+(scheduled(filter.date)&&missing.length<state.divisions.length?'<p class="issue">Laporan belum masuk � '+esc(state.divisions.filter(d=>!missing.includes(d)).join(', '))+'</p>':'')+'</section>';
-    const analytics=dashboardCharts(work,filteredMetrics());
-    html+='<div class="dashboard-insights">'+analytics+reportWeek(reportDate,reports)+'</div>';
-    if(filter.unit==='Semua Unit'){
-      const metrics=filteredMetrics().filter(r=>r.data.title==='Omzet'&&r.scope!=='Kedua perusahaan');
-      html+='<section class="section"><h2>Omzet per unit</h2><div class="columns">'+['PBF MBF','Apotek'].map(unit=>'<div class="panel"><h3>'+unit+'</h3>'+metricTable(metrics.filter(r=>unit==='PBF MBF'?r.scope===unit:r.scope!== 'PBF MBF'),true)+'</div>').join('')+'</div></section>';
-    }
-    html+='<section class="section"><h2>Target dan realisasi bulanan</h2>'+metricTable(filteredMetrics())+'</section><section class="section"><h2>Status laporan � '+formatDay(filter.date)+'</h2>'+compliance(filter.date)+'</section><section class="section"><h2>Menunggu keputusan saya</h2>'+workRows(work.filter(pending),'Tidak ada permintaan keputusan.')+'</section>';
-  }else{
-    html+='<section><h2>Laporan hari ini</h2><p>'+status(reportStatus(report,today))+'</p></section><section class="section"><h2>Pekerjaan saya</h2>'+workRows(records('work').filter(r=>r.data.status!=='Selesai'),'Belum ada pekerjaan aktif.')+'</section>';
-  }
-  if(!director())html+='<div class="dashboard-insights">'+dashboardCharts(records('work'),filteredMetrics())+reportWeek(reportDate,reports)+'</div>';
-  return html+'<section class="section"><h2>'+(director()?'Tindak lanjut keputusan':'Keputusan Direktur yang perlu ditindaklanjuti')+'</h2>'+workRows((director()?work:records('work')).filter(needsFollowup),'Tidak ada tindak lanjut terbuka.')+'</section>';
+  const cta=director()?link('Periksa laporan','report'):link(report?.sent?'Lihat laporan':'Isi laporan','report');
+  const cards=[['Laporan masuk',scheduled(date)?sent+' / '+divisions().length:'Libur','report'],['Menunggu keputusan',work.filter(pending).length,'decisions'],['Perlu perhatian',attention.length,'attention']];
+  const metrics=cards.map(([label,value,route])=>link('<span>'+label+'</span><strong>'+value+'</strong>',route,'overview-card')).join('');
+  const history='<section class="overview-panel"><div class="bar"><h2>Daftar pekerjaan</h2>'+link('Lihat semua','work','text-link')+'</div>'+workTable(work.slice(0,5))+'</section>';
+  const title='<header class="overview-title"><div><p class="identity">'+esc(identity)+' � '+formatDay(today)+'</p><h1>Selamat datang, '+esc(state.user.name)+'</h1></div><div class="actions">'+cta+'<button type="button" id="hero-avatar" class="quiet">Ganti avatar</button></div></header>';
+  const summary='<section class="overview-panel report-panel"><div class="bar"><h2>Ringkasan</h2><span class="data-demo">Data demo</span></div>'+
+    '<div class="summary-pair"><div><span>Pekerjaan aktif</span><strong>'+active+'</strong></div><div><span>Pekerjaan selesai</span><strong>'+(work.length-active)+'</strong></div></div>'+reportWeek(date,reports)+'</section>';
+  const followup='<section id="attention" class="section overview-panel" tabindex="-1"><h2>Perlu perhatian</h2>'+filters(director())+workRows(attention,'Tidak ada pekerjaan yang perlu perhatian pada filter ini.')+'</section>';
+  return title+'<div class="overview-grid"><div>'+summary+dashboardCharts(work,filteredMetrics())+'</div><div>'+
+    '<section class="overview-panel"><h2>Aktivitas</h2><div class="overview-cards">'+metrics+'</div></section>'+history+followup+'</div></div>'+
+    (director()?'<section class="section overview-panel"><h2>Status laporan � '+formatDay(date)+'</h2>'+compliance(date)+'</section>':'')+
+    '<section class="section overview-panel"><h2>Tindak lanjut keputusan</h2>'+workRows(work.filter(needsFollowup),'Tidak ada tindak lanjut terbuka.')+'</section>';
 }
 function metricTable(items,compact=false){
   if(!items.length)return empty('Belum ada data.');
@@ -458,7 +476,7 @@ async function render(){
       bindFilters();
       if(page==='attention'&&$('#attention')){$('#attention').focus();$('#attention').scrollIntoView();}
     }else if(page==='work'){
-      content.innerHTML='<div class="bar"><h1>Pekerjaan</h1>'+button('Tambah pekerjaan','add-work')+'</div>'+filters()+workRows(filteredWorks(),'Belum ada pekerjaan pada filter ini.');
+      content.innerHTML='<div class="bar"><h1>Pekerjaan</h1>'+button('Tambah pekerjaan','add-work')+'</div>'+filters()+workTable(filteredWorks());
       bindFilters();
       $('#add-work').onclick=()=>workForm();
     }else if(page==='metric'){
